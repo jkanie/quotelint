@@ -258,6 +258,7 @@ $ quotelint --json --min-words 11 review.md sources/manual.html
     "docs": 1,
     "not_found": 0,
     "quotes": 2,
+    "skipped": 0,
     "verbatim": 1
   }
 }
