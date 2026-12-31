@@ -46,7 +46,7 @@ Anyone who quotes sources in their writing (reports, reviews, letters, documenta
 ## Built with
 
 - Go, built and tested with Go 1.27.3 and Go 1.26.0. The module needs Go 1.26.0 or later.
-- The Go standard library, plus `golang.org/x/net` v0.62.0 for its HTML5 parser:
+- The Go standard library, plus `golang.org/x/net` v0.64.0 for its HTML5 parser:
   - v0.62.0 holds the fixes for the parser bugs GO-2026-5025, GO-2026-5027, GO-2026-5028, GO-2026-5029, GO-2026-5030 (fixed in v0.55.0), GO-2026-6860 (fixed in v0.62.0). See [pkg.go.dev/vuln](https://pkg.go.dev/vuln/) for each ID.
   - v0.62.0 needs Go 1.26.0, which sets the minimum of this module. The last release that supported Go 1.24, v0.50.0, still has these bugs.
 
