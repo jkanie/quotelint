@@ -1,5 +1,7 @@
 # quotelint
 
+[![CI](https://github.com/jkanie/quotelint/actions/workflows/ci.yml/badge.svg)](https://github.com/jkanie/quotelint/actions/workflows/ci.yml)
+
 A command-line tool that checks every quoted passage in your documents against their source files. It lists each quote that does not match its source word for word, with the nearest passage in the sources and the words that differ.
 
 ## What it does
@@ -67,6 +69,8 @@ go test ./...
 ```
 
 On every push and pull request, GitHub Actions runs `gofmt -l`, `go vet ./...`, `staticcheck ./...`, `go test ./...` on Linux, Windows, macOS with Go 1.27.3, then `go test ./...` on Linux with Go 1.26.0, the oldest release that the module supports (see [.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
+Besides pushes and pull requests, GitHub Actions runs the CI work-flow every Monday at 09:47 UTC. A break that comes from a new release of a tool, a package, the runner image then shows within a week, with no push needed.
 
 ## Options
 
