@@ -86,11 +86,17 @@ func UTF16(b []byte) (text string, ok bool, err error) {
 }
 
 // Text turns the bytes of a document into text: UTF-16 when the bytes
-// start with a UTF-16 byte-order mark, else the bytes as they are.
+// start with a UTF-16 byte-order mark, else UTF-8. Bytes that are not
+// valid UTF-8 are an error, as they are for a SOURCE. A document saved as
+// Windows-1252 would otherwise lose its curly quotation marks (bytes 93
+// and 94), and its quotes would go unchecked.
 func Text(b []byte) (string, error) {
 	s, ok, err := UTF16(b)
 	if err != nil || ok {
 		return s, err
+	}
+	if !utf8.Valid(b) {
+		return "", errors.New("not UTF-8 text")
 	}
 	return string(b), nil
 }

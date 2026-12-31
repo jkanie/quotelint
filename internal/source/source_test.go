@@ -252,6 +252,16 @@ func TestUTF16NeedsAByteOrderMark(t *testing.T) {
 	}
 }
 
+func TestTextRefusesBytesThatAreNotUTF8(t *testing.T) {
+	if s, err := Text([]byte("caf\xc3\xa9")); err != nil || s != "caf\u00e9" {
+		t.Fatalf("got %q, %v", s, err)
+	}
+	// Windows-1252 curly quotation marks around a word.
+	if _, err := Text([]byte("\x93word\x94")); err == nil || err.Error() != "not UTF-8 text" {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestUTF16Errors(t *testing.T) {
 	for _, c := range []struct {
 		b    []byte

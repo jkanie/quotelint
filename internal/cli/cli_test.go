@@ -818,6 +818,35 @@ func TestUTF16DocAndSource(t *testing.T) {
 	}
 }
 
+func TestDocThatIsNotUTF8ExitsTwo(t *testing.T) {
+	// Saved as Windows-1252, the curly marks are bytes 93 and 94. Read as
+	// UTF-8, they were not marks, the run found 0 quotes and exited 0.
+	doc := "Old: \x93executed conditionally will store and return values\x94.\n"
+	d, s := setup(t, doc)
+	code, out, errs := run(d, s)
+	if code != 2 || out != "" || !strings.Contains(errs, d+": not UTF-8 text") {
+		t.Fatalf("code %d, out:\n%s\nerr:\n%s", code, out, errs)
+	}
+
+	saved := Stdin
+	defer func() { Stdin = saved }()
+	Stdin = strings.NewReader(doc)
+	code, _, errs = run("--stdin-name", "draft.md", "-", s)
+	if code != 2 || !strings.Contains(errs, "draft.md: not UTF-8 text") {
+		t.Fatalf("code %d, err:\n%s", code, errs)
+	}
+
+	skip := filepath.Join(filepath.Dir(d), "skip.txt")
+	if err := os.WriteFile(skip, []byte("notes.md:1\t\x93known\x94\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ok, _ := setup(t, "SAS: \"stores and return values only from the observations\".\n")
+	code, _, errs = run("--skip", skip, ok, s)
+	if code != 2 || !strings.Contains(errs, skip+": not UTF-8 text") {
+		t.Fatalf("code %d, err:\n%s", code, errs)
+	}
+}
+
 func TestUTF16DocWithOddBytesExitsTwo(t *testing.T) {
 	d, s := setup(t, "")
 	if err := os.WriteFile(d, []byte{0xFF, 0xFE, 'a'}, 0o644); err != nil {
