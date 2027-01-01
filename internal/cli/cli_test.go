@@ -902,3 +902,21 @@ func TestControlAndBidiCharactersPrintAsEscapes(t *testing.T) {
 		t.Fatalf("passage %q, want %q", v.Quotes[0].Passage, want)
 	}
 }
+
+func TestAUTF8ByteOrderMarkIsNotPartOfTheText(t *testing.T) {
+	// The mark sat before the opening ', so that ' did not open a quote, and
+	// the run found 0 quotes and exited 0.
+	dir := t.TempDir()
+	d := filepath.Join(dir, "notes.md")
+	s := filepath.Join(dir, "lag.txt")
+	if err := os.WriteFile(d, []byte("\xEF\xBB\xBF'stores and return values' is what it says.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(s, []byte("\xEF\xBB\xBFIt stores and return values only.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errOut := run(d, s)
+	if code != 0 || !strings.Contains(out, "notes.md:1: verbatim in "+s+": \"stores and return values\"") {
+		t.Fatalf("code %d, out %q, err %q", code, out, errOut)
+	}
+}

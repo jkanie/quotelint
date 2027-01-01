@@ -1,6 +1,7 @@
 package source
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -133,6 +134,7 @@ func (c *Cache) fetch(rawURL string) (Page, error) {
 	if int64(len(b)) > MaxPageBytes {
 		return Page{}, fmt.Errorf("%s: page is larger than %d MiB", rawURL, MaxPageBytes>>20)
 	}
+	b = bytes.TrimPrefix(b, utf8BOM)
 	if !utf8.Valid(b) {
 		return Page{}, fmt.Errorf("%s: not UTF-8 text", rawURL)
 	}

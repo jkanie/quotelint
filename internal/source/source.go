@@ -2,6 +2,7 @@
 package source
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -27,15 +28,9 @@ func Load(path string) (Source, error) {
 	if err != nil {
 		return Source{}, err
 	}
-	s, isUTF16, err := UTF16(b)
+	s, err := Text(b)
 	if err != nil {
 		return Source{}, fmt.Errorf("%s: %v", path, err)
-	}
-	if !isUTF16 {
-		if !utf8.Valid(b) {
-			return Source{}, fmt.Errorf("%s: not UTF-8 text", path)
-		}
-		s = string(b)
 	}
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".html", ".htm":
@@ -85,16 +80,21 @@ func UTF16(b []byte) (text string, ok bool, err error) {
 	return string(utf16.Decode(units)), true, nil
 }
 
-// Text turns the bytes of a document into text: UTF-16 when the bytes
-// start with a UTF-16 byte-order mark, else UTF-8. Bytes that are not
-// valid UTF-8 are an error, as they are for a SOURCE. A document saved as
-// Windows-1252 would otherwise lose its curly quotation marks (bytes 93
-// and 94), and its quotes would go unchecked.
+// Text turns the bytes of a document or a SOURCE file into text: UTF-16
+// when the bytes start with a UTF-16 byte-order mark, else UTF-8. Bytes
+// that are not valid UTF-8 are an error. A document saved as Windows-1252
+// would otherwise lose its curly quotation marks (bytes 93 and 94), and
+// its quotes would go unchecked. A UTF-8 byte-order mark (EF BB BF, as
+// Notepad and Excel can save it) is not part of the text: kept, it sat
+// before a ' at the start of the file, so that ' did not open a quote.
+var utf8BOM = []byte{0xEF, 0xBB, 0xBF}
+
 func Text(b []byte) (string, error) {
 	s, ok, err := UTF16(b)
 	if err != nil || ok {
 		return s, err
 	}
+	b = bytes.TrimPrefix(b, utf8BOM)
 	if !utf8.Valid(b) {
 		return "", errors.New("not UTF-8 text")
 	}
