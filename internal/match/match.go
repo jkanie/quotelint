@@ -131,8 +131,8 @@ func Check(quote string, sources []Text, opt Options) Result {
 	return best
 }
 
-// containsBounded reports whether q occurs in s with no letter or digit
-// directly before or after it.
+// containsBounded reports whether q occurs in s with no letter, digit or
+// combining mark directly before or after it.
 func containsBounded(s, q string) bool {
 	if q == "" {
 		return false
@@ -179,8 +179,11 @@ func onlyPunct(s string) bool {
 	return s != ""
 }
 
+// isWordRune reports whether r belongs to a word. A combining mark (such
+// as U+0301, the accent of an é stored as e plus U+0301) belongs to the
+// letter before it, so "cafe" is not a whole word of "cafe\u0301".
 func isWordRune(r rune) bool {
-	return r != utf8.RuneError && (unicode.IsLetter(r) || unicode.IsDigit(r))
+	return r != utf8.RuneError && (unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.Is(unicode.M, r))
 }
 
 // nearest finds the run of source words with the smallest word-level edit

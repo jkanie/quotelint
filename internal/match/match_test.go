@@ -38,6 +38,32 @@ func TestVerbatimNeedsWordBoundaries(t *testing.T) {
 	}
 }
 
+func TestCombiningMarkIsPartOfTheWord(t *testing.T) {
+	// "café" stored as e plus U+0301, its decomposed form (NFD).
+	s := src("s", "The menu says cafe\u0301 au lait, cafe\u0301ine free.")
+	r := Check("The menu says cafe", s, Options{})
+	if r.Status != Differs || r.Distance != 1 {
+		t.Fatalf("mark after: got %+v", r)
+	}
+	r = Check("ine free", s, Options{})
+	if r.Status == Verbatim {
+		t.Fatalf("mark before: got %+v", r)
+	}
+	r = Check("lait, cafe", s, Options{})
+	if r.Status != Differs || r.Distance != 1 {
+		t.Fatalf("last word with a mark: got %+v", r)
+	}
+	r = Check("The menu says cafe\u0301", s, Options{})
+	if r.Status != Verbatim {
+		t.Fatalf("same marks: got %+v", r)
+	}
+	// U+20DD, an enclosing mark, glues as well.
+	r = Check("step 1", src("s", "do step 1\u20dd now"), Options{})
+	if r.Status == Verbatim {
+		t.Fatalf("enclosing mark: got %+v", r)
+	}
+}
+
 func TestReplacedWords(t *testing.T) {
 	q := "a function that is executed conditionally will store and return values"
 	s := "Note that a function that is executed conditionally stores and return values only."
