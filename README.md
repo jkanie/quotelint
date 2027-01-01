@@ -28,9 +28,10 @@ A command-line tool that checks every quoted passage in your documents against t
 - Ends an unclosed quote at the next blank line so that 1 stray mark never swallows the rest of the document.
 - Turns an HTML source into its visible text first:
   - Reads the page with the HTML5 parser from `golang.org/x/net/html`, which follows the parsing rules that browsers use. Unclosed tags, misnested tags, a `<` inside an attribute value are therefore read the way a browser reads them.
-  - Inline tags (such as `em`, `span`, `a`) leave no gap, so `LAG<em>n</em>` reads as `LAGn`, the way a browser shows it.
+  - Inline tags (such as `em`, `span`, `a`, `label`, `button`, `img`) leave no gap, so `LAG<em>n</em>` reads as `LAGn`, the way a browser shows it.
+  - Comments leave no gap either, so `Jane<!-- -->Doe`, as React's `renderToString` writes 2 text pieces side by side, reads as `JaneDoe`.
   - Other tags leave a space.
-  - Comments and the content of `script`, `style`, `noscript`, `template` are dropped.
+  - Comments and the content of `script`, `style`, `noscript`, `template` are dropped, and so is the fallback content of `iframe`, `canvas`, `audio`, `video`, `meter`, `progress`, which a browser shows only when it cannot show the element itself.
   - Elements with a `hidden` attribute or with `aria-hidden="true"` are dropped with their content.
   - Inside `pre`, the text keeps its line breaks, and a `br` gives a line break. Elsewhere, each run of spaces, tabs, line breaks becomes 1 space. The comparison counts a line break as a space either way.
   - Character references such as `&amp;` and `&nbsp;` are decoded.

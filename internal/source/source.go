@@ -102,28 +102,41 @@ func Text(b []byte) (string, error) {
 }
 
 // inline lists the elements whose tags are dropped with no space, so that
-// "LAG<em>n</em>" reads as "LAGn", the way a browser shows it.
+// "LAG<em>n</em>" reads as "LAGn", the way a browser shows it. These are
+// the elements that a browser lays out in the line of text around them.
 var inline = map[string]bool{
-	"a": true, "abbr": true, "b": true, "bdi": true, "bdo": true,
-	"cite": true, "code": true, "data": true, "del": true, "dfn": true,
-	"em": true, "font": true, "i": true, "ins": true, "kbd": true,
-	"mark": true, "q": true, "s": true, "samp": true, "small": true,
-	"span": true, "strong": true, "sub": true, "sup": true, "time": true,
-	"tt": true, "u": true, "var": true, "wbr": true,
+	"a": true, "abbr": true, "acronym": true, "area": true, "audio": true,
+	"b": true, "bdi": true, "bdo": true, "big": true, "button": true,
+	"canvas": true, "cite": true, "code": true, "data": true, "del": true,
+	"dfn": true, "em": true, "font": true, "i": true, "iframe": true,
+	"img": true, "input": true, "ins": true, "kbd": true, "label": true,
+	"map": true, "mark": true, "meter": true, "nobr": true, "object": true,
+	"output": true, "picture": true, "progress": true, "q": true,
+	"ruby": true, "s": true, "samp": true, "select": true, "slot": true, "small": true, "span": true,
+	"strike": true, "strong": true, "sub": true, "sup": true,
+	"textarea": true, "time": true, "tt": true, "u": true, "var": true,
+	"video": true, "wbr": true,
 }
 
-// skipped lists the elements whose content is never page text.
+// skipped lists the elements whose content is never page text: scripts and
+// styles, and the fallback content of iframe, canvas, audio, video, meter,
+// progress, which a browser shows only when it cannot show the element
+// itself.
 var skipped = map[string]bool{
 	"script": true, "style": true, "noscript": true, "template": true,
+	"iframe": true, "canvas": true, "audio": true, "video": true,
+	"meter": true, "progress": true,
 }
 
 // HTMLText turns an HTML page into its visible text. The page is read by
 // the HTML5 parser of golang.org/x/net/html, so unclosed tags, a "<"
 // inside an attribute value, a "<" that does not start a tag are read the
 // way a browser reads them. Comments, the content of script, style,
-// noscript, template elements, every element with a hidden attribute or
-// with aria-hidden="true" are dropped. An inline tag (em, span, a ...)
-// leaves no gap, any other tag or comment leaves a space. Character
+// noscript, template, iframe, canvas, audio, video elements, every element
+// with a hidden attribute or with aria-hidden="true" are dropped. A comment
+// or an inline tag (em, span, a, label, button ...) leaves no gap, as on
+// the screen, so "Jane<!-- -->Doe", as React writes 2 text pieces side by
+// side, reads as "JaneDoe". Any other tag leaves a space. Character
 // references such as &amp; are decoded. Outside pre, each run of HTML
 // white space becomes 1 space. Inside pre, the text keeps its own white
 // space and line breaks, and a br tag gives a line break. The parser
@@ -180,7 +193,6 @@ func (w *textWriter) walk(n *html.Node, pre bool) {
 		}
 		return
 	case html.CommentNode, html.DoctypeNode:
-		w.gap = true
 		return
 	case html.ElementNode:
 		if n.Data == "br" && pre && !hidden(n) {

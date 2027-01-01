@@ -26,6 +26,31 @@ func TestInlineTagsLeaveNoGap(t *testing.T) {
 	}
 }
 
+func TestCommentsAndOtherInlineElementsLeaveNoGap(t *testing.T) {
+	cases := []struct{ in, want string }{
+		// React's server rendering puts <!-- --> between 2 text pieces side by side.
+		{"<p>Jane<!-- -->Doe paid $<!-- -->12</p>", "JaneDoe paid $12"},
+		{"<p>Press <button>Save<b>now</b></button>!</p>", "Press Savenow!"},
+		{"<p><label>Name</label>: <big>Jo</big><strike>e</strike></p>", "Name: Joe"},
+		{"<p>a<img src=x>b<input>c<wbr>d</p>", "abcd"},
+		{"<p>kan<ruby>漢</ruby>ji</p>", "kan漢ji"},
+	}
+	for _, c := range cases {
+		if got := norm(text(t, c.in)); got != c.want {
+			t.Errorf("%q: got %q, want %q", c.in, got, c.want)
+		}
+	}
+}
+
+func TestFallbackContentIsDropped(t *testing.T) {
+	in := "<p>Watch<video>Your browser cannot play this.</video> it" +
+		"<canvas>A chart.</canvas>, <iframe><p>framed</p></iframe>" +
+		"<audio>No audio.</audio><progress>70%</progress><meter>5 of 10</meter> now.</p>"
+	if got := norm(text(t, in)); got != "Watch it, now." {
+		t.Fatalf("got %q", got)
+	}
+}
+
 func TestBlockTagsLeaveASpace(t *testing.T) {
 	got := norm(text(t, "<table><tr><td>Default</td><td>12</td></tr></table><br>end"))
 	if got != "Default 12 end" {
