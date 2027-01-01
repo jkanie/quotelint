@@ -857,3 +857,48 @@ func TestUTF16DocWithOddBytesExitsTwo(t *testing.T) {
 		t.Fatalf("code %d, err:\n%s", code, errs)
 	}
 }
+
+func TestControlAndBidiCharactersPrintAsEscapes(t *testing.T) {
+	// A page from the web holds ESC [ 2 J, which clears the screen, and
+	// U+202E, which shows the rest of the line right to left in a viewer
+	// that applies bidi.
+	served := "<html><body><p>The filter \x1b[2J must be \u202erinsed after every run.</p></body></html>"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write([]byte(served))
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	d := filepath.Join(dir, "notes.md")
+	if err := os.WriteFile(d, []byte("\"The filter \x1b[2J must be rinsed after every run\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cache := filepath.Join(dir, "pages")
+	u := srv.URL + "/filter"
+	code, out, errOut := run("--cache-dir", cache, d, u)
+	if code != 1 || strings.ContainsAny(out, "\x1b\u202e") {
+		t.Fatalf("code %d, out %q, err %q", code, out, errOut)
+	}
+	for _, want := range []string{
+		"  quote:  The filter \\x1b[2J must be rinsed after every run\n",
+		"  source: The filter \\x1b[2J must be \\u202erinsed after every run.\n",
+		"  change: \"rinsed\" -> \"\\u202erinsed\"\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("no %q in:\n%s", want, out)
+		}
+	}
+	// The JSON report keeps the exact text.
+	_, out, _ = run("--json", "--cache-dir", cache, d, u)
+	var v struct {
+		Quotes []struct {
+			Passage string `json:"passage"`
+		} `json:"quotes"`
+	}
+	if err := json.Unmarshal([]byte(out), &v); err != nil || len(v.Quotes) != 1 {
+		t.Fatalf("bad JSON: %v\n%s", err, out)
+	}
+	if want := "The filter \x1b[2J must be \u202erinsed after every run."; v.Quotes[0].Passage != want {
+		t.Fatalf("passage %q, want %q", v.Quotes[0].Passage, want)
+	}
+}

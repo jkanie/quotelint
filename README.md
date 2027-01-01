@@ -38,6 +38,7 @@ A command-line tool that checks every quoted passage in your documents against t
 - Compares quote and source after it collapses each run of white space (no-break spaces included) to 1 space. No other character changes unless `--fold-quotes`, `--fold-dashes` or `--ignore-case` is given.
 - Marks a quote as verbatim when its text occurs in a source with no letter, digit or combining mark glued to either end. A combining mark belongs to the letter before it, so `cafe` is not verbatim in a source that stores `café` as `e` plus U+0301, the combining acute accent.
 - Otherwise, finds the nearest passage in any source (the run of source words with the fewest word edits) and lists the changed words. A quote that needs more edits than half its words counts as not found.
+- In the text report and in error messages, writes each control character (such as ESC, which starts a terminal escape sequence) and each of the 12 bidi formatting characters (such as U+202E, which shows the rest of the line right to left) as a Go escape, `\x1b` or `\u202e`, as the `change:` lines already did. A source page from the web can therefore not clear or recolour the terminal, or reorder a line of the report in a viewer that applies bidi. The JSON report keeps the exact text.
 - Prints a JSON object instead of text with `--json`. Keys come out in sorted order so that 2 runs on the same files print the same bytes.
 - Exits with 0 when every quote is verbatim, 1 when any quote differs or is not found, 2 on an error.
 

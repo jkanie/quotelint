@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/jkanie/quotelint/internal/extract"
 	"github.com/jkanie/quotelint/internal/match"
@@ -358,12 +359,12 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "quotelint", Version)
 		return 0
 	case err != nil:
-		fmt.Fprintf(stderr, "quotelint: %v\nTry quotelint --help.\n", err)
+		fmt.Fprintf(stderr, "quotelint: %s\nTry quotelint --help.\n", printable(err.Error()))
 		return 2
 	}
 	r, err := check(c)
 	if err != nil {
-		fmt.Fprintf(stderr, "quotelint: %v\n", err)
+		fmt.Fprintf(stderr, "quotelint: %s\n", printable(err.Error()))
 		return 2
 	}
 	// A skip entry that matches nothing is most often stale: the quote was
@@ -578,10 +579,10 @@ func check(c config) (report, error) {
 
 func writeText(w io.Writer, r report) {
 	for _, q := range r.Quotes {
-		head := fmt.Sprintf("%s:%d: ", q.Doc, q.Line)
+		head := fmt.Sprintf("%s:%d: ", printable(q.Doc), q.Line)
 		switch q.Status {
 		case match.Verbatim:
-			fmt.Fprintf(w, "%sverbatim in %s: %s\n", head, q.Source, preview(q.Quote))
+			fmt.Fprintf(w, "%sverbatim in %s: %s\n", head, printable(q.Source), preview(q.Quote))
 		case skipped:
 			fmt.Fprintf(w, "%sskipped (%s): %s\n", head, q.Reason, preview(q.Quote))
 		case match.Differs:
@@ -589,9 +590,9 @@ func writeText(w io.Writer, r report) {
 			if q.Distance == 1 {
 				edits = "edit"
 			}
-			fmt.Fprintf(w, "%sdiffers from %s (%d word %s)\n", head, q.Source, q.Distance, edits)
-			fmt.Fprintf(w, "  quote:  %s\n", match.Normalize(q.Quote, match.Options{}))
-			fmt.Fprintf(w, "  source: %s\n", q.Passage)
+			fmt.Fprintf(w, "%sdiffers from %s (%d word %s)\n", head, printable(q.Source), q.Distance, edits)
+			fmt.Fprintf(w, "  quote:  %s\n", printable(match.Normalize(q.Quote, match.Options{})))
+			fmt.Fprintf(w, "  source: %s\n", printable(q.Passage))
 			for _, ch := range q.Changes {
 				fmt.Fprintf(w, "  change: %s -> %s\n", show(ch.Quote), show(ch.Source))
 			}
@@ -604,7 +605,7 @@ func writeText(w io.Writer, r report) {
 		if p.FromCache {
 			how = "from the cache, fetched"
 		}
-		fmt.Fprintf(w, "page: %s (%s %s)\n", p.URL, how, p.FetchedAt)
+		fmt.Fprintf(w, "page: %s (%s %s)\n", printable(p.URL), how, p.FetchedAt)
 	}
 	writeSummary(w, r.Summary)
 }
@@ -633,6 +634,41 @@ func show(s string) string {
 		return "(nothing)"
 	}
 	return strconv.Quote(s)
+}
+
+// printable gives s with each control character (category Cc, such as ESC,
+// which starts a terminal escape sequence) and each of the 12 directional
+// formatting characters of Unicode Standard Annex #9 (such as U+202E,
+// which shows the rest of the line right to left) written as a Go escape,
+// the way the change lines write them: \x1b, \u202e. A source page from
+// the web then cannot clear or recolour the terminal or reorder a line of
+// the report. The JSON report keeps the exact text.
+func printable(s string) string {
+	if !strings.ContainsFunc(s, hidden) {
+		return s
+	}
+	var b strings.Builder
+	for _, r := range s {
+		if hidden(r) {
+			q := strconv.QuoteRune(r)
+			b.WriteString(q[1 : len(q)-1])
+		} else {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+func hidden(r rune) bool {
+	switch {
+	case unicode.Is(unicode.Cc, r):
+		return true
+	case r == 0x061C, r == 0x200E, r == 0x200F:
+		return true
+	case r >= 0x202A && r <= 0x202E, r >= 0x2066 && r <= 0x2069:
+		return true
+	}
+	return false
 }
 
 // preview gives the 1st 60 characters of a quote on 1 line.
